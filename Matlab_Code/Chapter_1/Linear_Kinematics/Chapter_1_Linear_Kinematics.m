@@ -2,7 +2,8 @@
 close all; clear; clc
 
 %% ---------- Load data ----------
-file = 'Data/Squat.csv';
+scriptDir = fileparts(mfilename('fullpath'));
+file = fullfile(scriptDir, '..', 'Data', 'Squat.csv');
 startRow = 5;           % header rows to skip
 fs = 120;               % Hz
 fc = 6;                 % Hz (low-pass cutoff)

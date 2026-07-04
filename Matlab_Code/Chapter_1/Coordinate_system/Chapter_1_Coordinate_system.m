@@ -2,8 +2,9 @@
 close all; clear; clc
 
 %% -------------------- Settings --------------------
-calFile   = 'Data/CalibrationGood.csv';
-squatFile = 'Squat.csv';
+scriptDir = fileparts(mfilename('fullpath'));
+calFile   = fullfile(scriptDir, '..', 'Data', 'CalibrationGood.csv');
+squatFile = fullfile(scriptDir, '..', 'Data', 'Squat.csv');
 hdrRows   = 5;
 fs = 120;                               % Hz
 framesToCheck = [1 105 170];
@@ -15,11 +16,7 @@ v3dKneeCols = 14:16;                    % <-- change if your export differs
 %% ============================================================
 %% Part A - Calibration (Robertson): TM->TA mapping + standing bias
 %% ============================================================
-% NOTE: This function currently hard-reads CalibrationGood.csv inside.
-% So calFile is not passed unless you modify the function to accept it.
-% But for now, keep consistent filenames.
-
-[TMTAthigh, TMTAshank, alphabias, betabias, gammabias] = CoordSystemsRobertsonGood;
+[TMTAthigh, TMTAshank, alphabias, betabias, gammabias] = CoordSystemsRobertsonGood(calFile);
 
 %% ============================================================
 %% Part B - Squat: compute angles at selected frames

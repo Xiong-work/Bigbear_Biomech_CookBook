@@ -1,5 +1,5 @@
 function [TMTAthigh, TMTAshank,...
-          alphakneebias,betakneebias,gammakneebias]= CoordSystemsRobertson2
+          alphakneebias,betakneebias,gammakneebias]= CoordSystemsRobertsonGood(calFile)
 % This function determines the anatomical coordinate systems for the
 % bodies, as well as the relationships between the marker and anatomical
 % coordinate systems!
@@ -32,7 +32,10 @@ function [TMTAthigh, TMTAshank,...
 % RTHDA = 43:45
 % RTHDP= 46:48
 %% Read in data
-data= csvread('CalibrationGood.csv',5,0);
+if nargin < 1 || isempty(calFile)
+    calFile = fullfile(fileparts(mfilename('fullpath')), '..', 'Data', 'CalibrationGood.csv');
+end
+data= csvread(calFile,5,0);
 markers= data(:,3:end);
 %% Split into markers
 %% Anatomical

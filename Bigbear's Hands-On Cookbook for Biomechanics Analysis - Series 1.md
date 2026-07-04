@@ -107,7 +107,7 @@ The examples are written to be beginner-friendly, but they are not watered down.
 
 ## 🤝 Acknowledgements
 
-The datasets in each chapter is provided by .....
+Series 1 grew out of coursework from **APA 6903: Biomechanics**, a graduate course at the University of Ottawa taught by **Dr. Ryan B. Graham**, with a guest lecture on EMG by **Dr. Shawn M. Beaudette**. The datasets bundled with each chapter (gait force-plate data, squat EMG, and trunk kinematics/EMG) and the original versions of several chapter scripts trace back to assignments from that course. Thank you to both instructors for the teaching foundation this cookbook builds on.
 
 
 ---
@@ -127,6 +127,8 @@ Let’s cook!
 
 ---
 
+📂 **Code & Data folder:** [Matlab_Code/Chapter_1](Matlab_Code/Chapter_1) — see the per-section links below; only 1.1 (Optical Motion Capture) has runnable code so far. 1.2 (IMU) and 1.3 (Markerless) are narrative-only until code lands.
+
 ## 🎯 Objectives
 
 By the end of this chapter, you should be able to:
@@ -142,6 +144,10 @@ By the end of this chapter, you should be able to:
 
 ---
 ## 1.1 Optical Motion Capture Data
+
+> 📂 **Code:** [`Chapter_1_Coordinate_system.m`](Matlab_Code/Chapter_1/Coordinate_system/Chapter_1_Coordinate_system.m) (calibration → segment coordinate systems → knee angles), [`Chapter_1_Linear_Kinematics.m`](Matlab_Code/Chapter_1/Linear_Kinematics/Chapter_1_Linear_Kinematics.m) (displacement/velocity/acceleration → cycle segmentation → ensemble average)
+> **Data:** [`CalibrationGood.csv`](Matlab_Code/Chapter_1/Data/CalibrationGood.csv), [`Squat.csv`](Matlab_Code/Chapter_1/Data/Squat.csv)
+> **Run:** in MATLAB, `cd` into [Matlab_Code](Matlab_Code), run `startup_bigbear`, then run either script directly from its own folder — both resolve the data folder relative to their own location.
 
 ## 👩‍🔬 Ingredients: 
 This chapter uses a simple **squat movement** collected with an optical motion capture system, Vicon Nexus.
@@ -261,6 +267,8 @@ That means your result depends on:
 * how consistent you are across all trials and subjects
 
 That is why two people can analyze the same movement and produce slightly different angles if their conventions differ.
+
+**Why the rotation sequence itself can bite you.** A 3-axis rotation matrix only has 3 independent parameters, so any Euler/Cardan sequence (e.g., Z-Y-X) is just one of several ways to parameterize it — and the choice is not free of side effects. If two of the three rotation axes become parallel (this happens when a joint moves through certain positions), you hit **gimbal lock**: two of the axes stop being independent, and small amounts of noise in the input data can produce large, correlated errors in the reported angles. Joints also rarely rotate about perfectly orthogonal axes, which produces **kinematic cross-talk** — apparent motion in one rotation axis caused by real motion in another. This is exactly why the ISB recommends specific axis and sequence conventions per joint (Wu et al., 2002, 2005) rather than leaving it to each analyst, and why some pipelines use a **Joint Coordinate System** (Grood & Suntay, 1983) — a hybrid, non-orthogonal floating-axis convention designed to give each of the three angles a consistent, clinically interpretable meaning — instead of a plain Euler sequence.
 
 ## Results
 
@@ -481,6 +489,8 @@ The orientation of the LCS relative to the GCS defines segment orientation.
 
 
 ## 1.2 Inertial Measurement Units (IMU) Data
+
+> 📂 **Code & Data:** none yet. This subsection is narrative-only until an IMU dataset and MATLAB/Python demo are added.
 
 ## 🎯 Secondary Objectives
 
@@ -821,6 +831,8 @@ That is why IMU analysis is not just signal processing. It is signal processing 
 
 ## 1.3 Markerless Motion Capture Data
 
+> 📂 **Code & Data:** none yet. This subsection is narrative-only until a pose-estimation dataset and demo are added.
+
 ## 🎯 Secondary Objectives
 
 By the end of this section, you should be able to:
@@ -1135,6 +1147,10 @@ That is why markerless motion capture is powerful, but it still requires the sam
 
 ---
 
+> 📂 **Code:** [`Chapter_2_GRF_COP.m`](Matlab_Code/Chapter_2/Chapter_2_GRF_COP.m) (GRF import → filter → time-normalize → COP → impulse), [`Chapter_2_Sag_Inverse_Dynamics.m`](Matlab_Code/Chapter_2/Chapter_2_Sag_Inverse_Dynamics.m) (snapshot planar inverse dynamics via [`inversedynamic.m`](Matlab_Code/Chapter_2/inversedynamic.m))
+> **Data:** [`Gait_FP_Data.mat`](Matlab_Code/Chapter_2/Data/Gait_FP_Data.mat)
+> **Run:** `cd` into [Matlab_Code](Matlab_Code), run `startup_bigbear`, then run either script from [Matlab_Code/Chapter_2](Matlab_Code/Chapter_2).
+
 ## 🎯 Objectives
 
 By the end of this chapter, you should be able to:
@@ -1311,21 +1327,75 @@ Impulse captures the cumulative effect of force over time. Two trials can have t
 
 Center of pressure reflects the location of the resultant force application under the foot. It is especially useful for balance tasks, gait, and studies of loading distribution.
 
-## Placeholder for Code and Figures
+### Where do a segment's mass, COM, and moment of inertia come from?
 
-Later insert:
+The inverse-dynamics demo below asks you to plug in a mass, a moment of inertia (`Izz`), and a center-of-mass location for the foot, shank, and thigh. Those numbers are not measured directly on your participant — almost nobody puts a body segment on a scale. Instead, they come from **body segment parameter (BSP) tables**, built from cadaver studies, that express each segment's properties as a percentage of whole-body mass and segment length (see Winter, *Biomechanics and Motor Control of Human Movement*, Table 4.1, for the classic reference table). For example, a segment's center of mass is typically reported as a fraction of the distance from its proximal to its distal landmark, so if you know the two landmark coordinates you can locate the COM directly:
 
-* force-plate import script
-* contact-event detection example
-* force normalization example
-* optional synchronized MoCap + force visualization
-* inverse-dynamics bridge section if included in Series 2
+```text
+FootCOM = AnkleXY + 0.5 * (MetatarsalXY - AnkleXY)
+```
+
+Moment of inertia is usually expressed the same indirect way — as a **radius of gyration** (`k`), the distance from the axis of rotation at which the segment's whole mass would need to be concentrated to produce the same rotational inertia. Once you know `k` as a fraction of segment length, moment of inertia follows from:
+
+```text
+I = m * k^2
+```
+
+If you need the moment of inertia about a different axis than the one in the table (e.g., about a joint rather than the segment's own COM), the **parallel axis theorem** lets you shift it: `I_axis = I_COM + m*r^2`, where `r` is the distance between the two axes.
+
+### Why the foot is a special case in the code
+
+Look closely at `inversedynamic.m` and you'll notice the GRF and COP inputs are only used for the **foot** column, not the shank or thigh. That is not an oversight — it reflects how a bottom-up link-segment model actually works. The foot is the only segment with a genuinely free distal end (nothing pushes back on it except the ground), so its distal moment is zero and the ground reaction force/COP are the only external load you need. Every other segment's "distal" load is simply the reaction force and moment computed at the joint below it — the ankle reaction feeds into the shank equation, the knee reaction feeds into the thigh equation, and so on up the chain. That is the essence of inverse dynamics: start where the external force is known, and let each solved joint become the input to the next.
+
+## 💻 Code Walkthrough (Chapter 2)
+
+Run these from [Matlab_Code/Chapter_2](Matlab_Code/Chapter_2) after calling `startup_bigbear` once per session.
+
+### `Chapter_2_GRF_COP.m` — GRF import, filtering, and center of pressure
+
+Loads `Gait_FP_Data.mat`, converts raw force-plate volts to newtons using the Bertec calibration matrix, low-pass filters at 60 Hz, then time-normalizes left/right stance to 0–100%:
+
+```matlab
+c = [500; 500; 1000; 300; 200; 150];   % Bertec calibration factors
+M_v2n = Bertec(c);                     % volts -> N/Nm conversion matrix
+F = V * M_v2n;
+
+[b,a] = butter(fOrder, fc/(fs/2), 'low');
+Ff = filtfilt(b, a, F);
+```
+
+Center of pressure is then computed from the filtered moments and vertical force:
+
+```matlab
+copx(safe) = -My(right_on(safe)) ./ FzR_raw(safe);
+copy(safe) =  Mx(right_on(safe)) ./ FzR_raw(safe);
+```
+
+**What you should see when you run it:**
+
+* A two-tile figure, "GRFs (Time-normalized stance)," showing A-P, M-L, and vertical GRF curves across 0–100% stance for the right and left foot.
+* A "COP (Right stance)" figure tracing the COP path under the foot during stance.
+* Printed braking/propulsion A-P impulse values in the command window.
+
+### `Chapter_2_Sag_Inverse_Dynamics.m` — planar 3-link inverse dynamics
+
+This is a **single-frame snapshot demo**, not yet a full time-series pipeline: it plugs example kinematic and GRF values for the foot, shank, and thigh into `inversedynamic.m` (a bottom-up 2D inverse dynamics solver) and prints the resulting ankle, knee, and hip forces/moments. It is meant to teach the mechanics of the calculation — segment mass, moment of inertia, COM acceleration, angular acceleration in, joint reaction force/moment out — rather than to process a full trial. Feeding it a full time series of segment kinematics (e.g., from Chapter 1) frame-by-frame is a natural next exercise.
+
+## Still to Come (Chapter 2)
+
+* synchronized MoCap + force-plate visualization on the same time axis
+* driving the inverse-dynamics demo from real per-frame kinematics instead of example snapshot values
 
 
 ---
 # Chapter 3: Signal Processing (sEMG)
 
 ---
+
+> 📂 **Code (MATLAB):** [`processemg.m`](Matlab_Code/Chapter_3/time_domain/processemg.m) (DC removal → band-pass → rectify → linear envelope), [`Chapter_3_EMG_time_domain.m`](Matlab_Code/Chapter_3/time_domain/Chapter_3_EMG_time_domain.m) (%MVC + co-contraction), [`Chapter_3_EMG_freq_domain_analysis.m`](Matlab_Code/Chapter_3/freq_domain/Chapter_3_EMG_freq_domain_analysis.m) (Welch PSD + residual analysis)
+> **Code (Python pilot):** [`Chapter_3_EMG_Processing.ipynb`](Python/Chapter_3_EMG_Processing.ipynb) — time-domain pipeline only so far; [Open in Colab](https://colab.research.google.com/github/Xiong-work/Bigbear_Biomech_CookBook/blob/main/Python/Chapter_3_EMG_Processing.ipynb) for a zero-install run
+> **Data:** [`EMGData_SquatTAGM.xlsx`](Matlab_Code/Chapter_3/Data/EMGData_SquatTAGM.xlsx), [`TrunkData.mat`](Matlab_Code/Chapter_3/Data/TrunkData.mat)
+> **Run:** `cd` into [Matlab_Code](Matlab_Code), run `startup_bigbear`, then run the time-domain or frequency-domain scripts from their own folders under [Matlab_Code/Chapter_3](Matlab_Code/Chapter_3).
 
 ## 🎯 Objectives
 
@@ -1480,6 +1550,16 @@ Surface electromyography records voltage changes associated with muscle activati
 
 It reflects electrical activity at the surface, not a direct readout of muscle force.
 
+### Where the signal actually comes from
+
+A muscle is made up of **motor units** — a motor neuron plus every muscle fiber it innervates, from as few as 3 to as many as ~2000 fibers depending on how fine the required control is. When a motor unit fires, the resulting electrical wave that travels along its fibers is called a **motor unit action potential (MUAP)**. What your electrodes pick up is the algebraic sum of many overlapping MUAPs from many motor units firing at once — not any single fiber's signal. That is one reason raw EMG looks so noisy and irregular: you are looking at interference between dozens of independent electrical events, not one clean waveform.
+
+Surface electrodes are a differential measurement — the recorded voltage is the difference between two electrode sites, with a fixed inter-electrode spacing (commonly ~1 cm) that trades off signal amplitude against bandwidth. This is also why **cross-talk** (picking up MUAPs from a neighboring muscle) and **electrode placement** matter so much: move the electrode and you are, in a real sense, measuring a different signal.
+
+### EMG and force are related, but not simply
+
+Under isometric (constant-length) conditions, EMG amplitude and muscle tension are roughly linear across most of the range, but that relationship assumes the mix of contributing muscles stays constant — it breaks down once synergists or antagonists change their relative contribution, and it becomes clearly non-linear during dynamic (shortening/lengthening) contractions. There is also a real delay, the **electromechanical delay**, between when EMG rises and when force actually develops. This is the underlying reason Chapter 4's onset-detection code exists at all: "when EMG turns on" and "when the muscle starts producing useful force" are related but not identical events.
+
 ### Why processing is essential
 
 The raw signal contains physiological content mixed with artifact, noise, and oscillatory structure that is difficult to compare directly across time or subjects.
@@ -1491,19 +1571,58 @@ The raw signal contains physiological content mixed with artifact, noise, and os
 
 Neither is universally better. They answer different questions.
 
-## Placeholder for Code and Figures
+Any time-varying signal — including EMG — can be decomposed into a sum of sine and cosine waves of different frequencies and amplitudes; that decomposition is what a Fourier transform (or, for a smoother estimate, Welch's method) computes, and plotting the power at each frequency gives you the **power spectral density (PSD)**. Two single-number summaries of that spectrum come up constantly: **mean power frequency (MNF)**, the power-weighted average frequency, and **median power frequency (MDF)**, the frequency that splits the spectrum's power exactly in half. Both matter for a very practical reason: as a muscle fatigues, its EMG amplitude tends to rise while its power spectrum shifts to lower frequencies — a falling MDF/MNF across a sustained contraction is one of the standard indirect markers of localized muscle fatigue.
 
-Later insert:
+That still leaves the question of which low-pass cutoff to use before differentiating or computing an envelope — and "6 Hz" is a starting point, not a law. A **residual analysis** (Winter's approach, and what `Chapter_3_EMG_freq_domain_analysis.m`'s `residualCurve` helper implements) answers this more rigorously: filter the same signal at many different cutoffs, measure how much each filtered version differs from the raw signal (the residual), and plot residual against cutoff. At very low cutoffs the residual is large because you are removing real signal; at high cutoffs it flattens out because you have stopped removing anything. The cutoff near where that curve bends — where you stop trading away real signal for noise reduction — is a defensible, data-driven choice instead of a memorized number.
 
-* polished `processemg` MATLAB function
-* example script for TA and GM processing
-* figure sequence showing each processing stage
-* MVC normalization figure
-* optional cycle-averaged EMG figure
-* optional Python equivalent
+## 💻 Code Walkthrough (Chapter 3)
+
+Run these from [Matlab_Code/Chapter_3](Matlab_Code/Chapter_3).
+
+### `processemg.m` — the standard processing pipeline in one function
+
+```matlab
+output = processemg(EMGRAW, fs, LOWPASSRATE, NUMPASSES)
+```
+
+Takes raw EMG, sampling rate, linear-envelope cutoff, and filter order, and walks through DC removal → 20–450 Hz band-pass → full-wave rectification → low-pass linear envelope. Every stage is plotted automatically in a stacked 5-panel figure, so calling this function on any channel gives you the full "raw to envelope" picture in one shot — this is the figure sequence the earlier draft of this chapter promised.
+
+### `Chapter_3_EMG_time_domain.m` — %MVC normalization and co-contraction
+
+Loads the TA/GM MVC and squat trials from `EMGData_SquatTAGM.xlsx`, runs each through `processemg`, and normalizes the squat envelopes to the peak MVC envelope:
+
+```matlab
+mvc_TA = max(le_MV_TA);
+SQ_TA_pct = 100 * (le_SQ_TA / mvc_TA);
+```
+
+It then computes a Rudolph-style co-contraction index (CCI) between TA and GM over the trial.
+
+**What you should see when you run it:** a "EMG (%MVC) during Squat" figure with TA and GM overlaid, plus a printed CCI value in the command window.
+
+### `Chapter_3_EMG_freq_domain_analysis.m` — spectral analysis and filter-cutoff selection
+
+Loads `TrunkData.mat` (lumbar erector spinae EMG + lumbar flexion/extension angle), then:
+
+* computes Welch PSD-based mean and median frequency for both signals
+* runs a Winter-style residual analysis — filtering the signal across a range of cutoffs and plotting the residual — to help you *choose* a defensible low-pass cutoff instead of guessing one
+
+**What you should see when you run it:** raw signal plots, an EMG PSD figure with MF/MDF in the title, a motion PSD figure, and a two-tile residual-vs-cutoff figure for both signals.
+
+### 🐍 Python pilot: `Chapter_3_EMG_Processing.ipynb`
+
+No MATLAB license? [`Python/Chapter_3_EMG_Processing.ipynb`](Python/Chapter_3_EMG_Processing.ipynb) reproduces `processemg.m` and `Chapter_3_EMG_time_domain.m` — DC removal → band-pass → rectify → envelope → %MVC → CCI — in numpy/scipy/pandas/matplotlib on the same bundled `EMGData_SquatTAGM.xlsx`, with an "Open in Colab" badge for a zero-install run. MATLAB stays the canonical version of this chapter; the notebook is a second on-ramp, not a replacement.
+
+## Still to Come (Chapter 3)
+
+* a cycle-averaged EMG figure across repeated squats
+* a Python port of the frequency-domain script (Welch PSD, MNF/MDF, residual analysis)
 
 
 # Chapter 4: Integrated Case Study
+
+> 📂 **Code:** [`Chapter_4_muscle_onset_FA.m`](Matlab_Code/Chapter_4/Chapter_4_muscle_onset_FA.m) (batch EMG processing driver), [`emg_onset_detection.m`](Matlab_Code/Chapter_4/emg_onset_detection.m) (TKEO-based onset/offset detection)
+> **Data:** none bundled yet — [Matlab_Code/Chapter_4/Data](Matlab_Code/Chapter_4/Data) is currently empty; you'll need your own multichannel EMG `.mat` file (see the code walkthrough below for the expected structure).
 
 ## Why an integrated chapter matters
 
@@ -1576,14 +1695,30 @@ This kind of paragraph is simple, useful, and honest. It does not overclaim. It 
 * interpreting EMG amplitude as direct force output
 * ignoring data quality in one stream while trusting another
 
-## Placeholder for Final Case Study Package
+## 💻 Code Walkthrough (Chapter 4)
 
-Later insert:
+The code currently in [Matlab_Code/Chapter_4](Matlab_Code/Chapter_4) covers one piece of an integrated analysis — batch EMG onset detection — not yet the full synchronized squat case study described above.
 
-* one synchronized example dataset
-* one end-to-end Live Script
-* combined figure panel with joint angle, force, and EMG
-* table of key variables across three squat cycles
+### `emg_onset_detection.m` — single-channel onset/offset detection
+
+```matlab
+[indices, data_new, start_point] = emg_onset_detection(data, threshold, window_above, window_below, f)
+```
+
+Applies a Teager-Kaiser energy operator (`x[n]^2 - x[n-1]*x[n+1]`) to sharpen the onset transient, asks you to click a baseline starting point on a plot (`ginput`), sets a threshold as a multiple of that baseline's standard deviation, and returns the on/off sample indices once they persist for at least `window_above`/`window_below` samples. With `f = 1`, it plots the raw signal with green (on) and red (off) markers on top of the TKEO'd signal.
+
+### `Chapter_4_muscle_onset_FA.m` — batch driver across trials
+
+Loops over every `.mat` file in the folder (or one you pick via a folder dialog), pulls 8 EMG channels per trial (4 left-side, 4 right-side) out of a `movements.sources.signals.signal_N` structure, processes each with `processemg` (Chapter 3), saves the processed left/right matrices as `.mat`/`.csv`, then runs `emg_onset_detection` on one channel as a demo.
+
+**Known limitation:** this script expects a specific proprietary export structure (`signal_1` … `signal_8`), and `Matlab_Code/Chapter_4/Data` does not yet bundle a sample file in that format — so unlike Chapters 1–3, you'll need to point it at your own multichannel EMG `.mat` file to see it run end to end.
+
+## Still to Come (Chapter 4)
+
+* a bundled synchronized example dataset (MoCap + force + EMG from the same trial)
+* an end-to-end Live Script tying kinematics, kinetics, and EMG together on one normalized cycle axis
+* a combined figure panel (joint angle + force + EMG on shared axes)
+* a table of key variables across three squat cycles
 * discussion questions for classroom use
 
 
@@ -1648,6 +1783,16 @@ Depending on your workflow, useful ecosystems may include:
 * Python scientific stack
 * biomechanics-specific open tools
 * visualization libraries for reproducible figures
+
+## Cited in This Book
+
+Specific sources referenced in the "Under the Hood" sections above:
+
+* Winter, D. A. (2009). *Biomechanics and Motor Control of Human Movement* (4th ed.). Wiley. — body segment parameter tables, residual analysis for filter cutoff selection, general link-segment model conventions.
+* Wu, G., et al. (2002, 2005). ISB recommendations on definitions of joint coordinate systems (upper and lower body). *Journal of Biomechanics*. — standardized axis and rotation-sequence conventions per joint.
+* Grood, E. S., & Suntay, W. J. (1983). A joint coordinate system for the clinical description of three-dimensional motions. *Journal of Biomechanical Engineering*. — the floating-axis Joint Coordinate System referenced in Chapter 1.
+* Phinyomark, A., et al. (2012). Feature reduction and selection for EMG signal classification. *Expert Systems with Applications*. — mean/median power frequency definitions referenced in Chapter 3.
+* APA 6903: Biomechanics course materials, University of Ottawa (R. B. Graham, S. M. Beaudette) — the course this series' original code and datasets grew out of; see the acknowledgements in Chapter 0.
 
 ## What to build next
 

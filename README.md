@@ -20,20 +20,17 @@ This repository combines:
 
 The teaching flow is cookbook-style: objectives, ingredients (data), instructions (scripts), and results.
 
-## Chapter Map (Current Code Coverage)
+## Code & Data Index
 
-- Chapter 1: Kinematics (MoCap)
-	- Marker trajectories, coordinate systems, linear kinematics
-	- Folder: [Matlab_Code/Chapter_1](Matlab_Code/Chapter_1)
-- Chapter 2: Kinetics (Force Plate + Inverse Dynamics)
-	- GRF/COP processing, planar inverse dynamics demo
-	- Folder: [Matlab_Code/Chapter_2](Matlab_Code/Chapter_2)
-- Chapter 3: Signal Processing (sEMG)
-	- Time-domain and frequency-domain EMG examples
-	- Folder: [Matlab_Code/Chapter_3](Matlab_Code/Chapter_3)
-- Chapter 4: Integrated Case Study
-	- Onset detection, stick figure visualization, sway area analysis
-	- Folder: [Matlab_Code/Chapter_4](Matlab_Code/Chapter_4)
+This repo is code-and-data first — the table below is the fastest way to get to a runnable script. The book text explains *why* each script works the way it does; it is not required reading to start running things.
+
+| Section | MATLAB script(s) | Python notebook | Data | Book chapter |
+| --- | --- | --- | --- | --- |
+| 1.1 Optical MoCap | [`Chapter_1_Coordinate_system.m`](Matlab_Code/Chapter_1/Coordinate_system/Chapter_1_Coordinate_system.m), [`Chapter_1_Linear_Kinematics.m`](Matlab_Code/Chapter_1/Linear_Kinematics/Chapter_1_Linear_Kinematics.m) | — | [`CalibrationGood.csv`](Matlab_Code/Chapter_1/Data/CalibrationGood.csv), [`Squat.csv`](Matlab_Code/Chapter_1/Data/Squat.csv) | [Chapter 1](Bigbear's%20Hands-On%20Cookbook%20for%20Biomechanics%20Analysis%20-%20Series%201.md#chapter-1-kinematics) |
+| 1.2 IMU, 1.3 Markerless | none yet | — | none yet | [Chapter 1](Bigbear's%20Hands-On%20Cookbook%20for%20Biomechanics%20Analysis%20-%20Series%201.md#chapter-1-kinematics) (narrative only) |
+| 2. Kinetics | [`Chapter_2_GRF_COP.m`](Matlab_Code/Chapter_2/Chapter_2_GRF_COP.m), [`Chapter_2_Sag_Inverse_Dynamics.m`](Matlab_Code/Chapter_2/Chapter_2_Sag_Inverse_Dynamics.m) | — | [`Gait_FP_Data.mat`](Matlab_Code/Chapter_2/Data/Gait_FP_Data.mat) | [Chapter 2](Bigbear's%20Hands-On%20Cookbook%20for%20Biomechanics%20Analysis%20-%20Series%201.md#chapter-2-kinetics) |
+| 3. Signal Processing (sEMG) | [`processemg.m`](Matlab_Code/Chapter_3/time_domain/processemg.m), [`Chapter_3_EMG_time_domain.m`](Matlab_Code/Chapter_3/time_domain/Chapter_3_EMG_time_domain.m), [`Chapter_3_EMG_freq_domain_analysis.m`](Matlab_Code/Chapter_3/freq_domain/Chapter_3_EMG_freq_domain_analysis.m) | [`Chapter_3_EMG_Processing.ipynb`](Python/Chapter_3_EMG_Processing.ipynb) ([Open in Colab](https://colab.research.google.com/github/Xiong-work/Bigbear_Biomech_CookBook/blob/main/Python/Chapter_3_EMG_Processing.ipynb)) — time-domain only so far | [`EMGData_SquatTAGM.xlsx`](Matlab_Code/Chapter_3/Data/EMGData_SquatTAGM.xlsx), [`TrunkData.mat`](Matlab_Code/Chapter_3/Data/TrunkData.mat) | [Chapter 3](Bigbear's%20Hands-On%20Cookbook%20for%20Biomechanics%20Analysis%20-%20Series%201.md#chapter-3-signal-processing-semg) |
+| 4. Integrated Case Study | [`Chapter_4_muscle_onset_FA.m`](Matlab_Code/Chapter_4/Chapter_4_muscle_onset_FA.m), [`emg_onset_detection.m`](Matlab_Code/Chapter_4/emg_onset_detection.m) | — | none bundled — bring your own multichannel EMG `.mat` | [Chapter 4](Bigbear's%20Hands-On%20Cookbook%20for%20Biomechanics%20Analysis%20-%20Series%201.md#chapter-4-integrated-case-study) |
 
 ## Quick Start (MATLAB)
 
@@ -58,27 +55,42 @@ Notes:
 - Most scripts now load their chapter data relative to the script location.
 - Chapter 4's EMG batch script prompts for a folder if it cannot find `.mat` files next to the script.
 
+## Quick Start (Python)
+
+Chapter 3 has a Python/Jupyter pilot. Either click the "Open in Colab" badge in the table above for a zero-install
+run, or locally:
+
+```bash
+cd Python
+pip install -r requirements.txt
+jupyter notebook Chapter_3_EMG_Processing.ipynb
+```
+
 ## Repository Structure
 
 ```text
 Bigbear_Biomech_CookBook/
 |-- LICENSE
 |-- README.md
-|-- The COOKBOOK!.md
-`-- Matlab_Code/
-		|-- startup_bigbear.m
-		|-- prepare_sample_data.m
-		|-- README.md
-		|-- Chapter_1/
-		|-- Chapter_2/
-		|-- Chapter_3/
-		`-- Chapter_4/
+|-- Bigbear's Hands-On Cookbook for Biomechanics Analysis - Series 1.md
+|-- Matlab_Code/
+|       |-- startup_bigbear.m
+|       |-- prepare_sample_data.m
+|       |-- README.md
+|       |-- Chapter_1/
+|       |-- Chapter_2/
+|       |-- Chapter_3/
+|       `-- Chapter_4/
+`-- Python/
+        |-- README.md
+        |-- requirements.txt
+        `-- Chapter_3_EMG_Processing.ipynb
 ```
 
 ## Data and Formats
 
-- Languages: MATLAB (primary), Python (optional in future expansion)
-- Data formats used in repo: `.mat`, `.csv`
+- Languages: MATLAB (primary/canonical), Python (companion notebooks — pilot: Chapter 3)
+- Data formats used in repo: `.mat`, `.csv`, `.xlsx`
 - Typical biomechanics formats discussed in the book: `.c3d`, `.trc`, `.csv`, `.mat`
 
 ## Current Cleanup Status
